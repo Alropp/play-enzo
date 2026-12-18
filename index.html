@@ -18,7 +18,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#e9b877;color:var(--in
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 header{position:fixed;left:18px;right:18px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 h1{font-size:32px;line-height:1.05;font-weight:600;margin:0}.dark h1{color:var(--cream)}
-header button{pointer-events:auto}.top{display:flex;gap:6px}#bar{width:84px;height:12px;margin-top:8px;border-radius:6px;background:#fff8;box-shadow:0 0 0 2px var(--ink);overflow:hidden}#bar i{display:block;height:100%;width:60%;background:#3f9b3a;transition:width .5s}#bar.low i{background:var(--ball)}
+header button{pointer-events:auto}.top{display:flex;gap:6px}.en{display:flex;align-items:center;gap:7px;margin-top:6px}.dark .en path{fill:var(--cream)}.dark .en circle{fill:var(--ink)}#bar{width:72px;height:12px;border-radius:6px;background:#fff8;box-shadow:0 0 0 2px var(--ink);overflow:hidden}#bar i{display:block;height:100%;width:60%;background:#3f9b3a;transition:width .5s}#bar.low i{background:var(--ball)}
 #coins{display:flex;align-items:center;gap:6px;padding:0 13px 0 10px;font-variant-numeric:tabular-nums}.plus{position:fixed;font-weight:600;font-size:22px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none;animation:plus 1.1s ease-out forwards}@keyframes plus{from{transform:translateY(0)}to{transform:translateY(-46px);opacity:0}}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tabs button{background:none;color:var(--ink);padding:0 4px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
 .goods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.goods button{background:#fff;color:var(--ink);border-radius:16px;padding:10px 4px 8px;display:grid;justify-items:center;gap:2px;font-size:15px;line-height:1.2}.goods button[aria-pressed=true]{background:#ffe3a3;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.goods svg{width:52px;height:52px}.goods small{font-size:14px;font-weight:500}.goods .no{opacity:.55}
@@ -39,7 +39,7 @@ button{font:inherit;font-weight:600;color:var(--cream);background:var(--ink);bor
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style></head><body>
 <canvas id="c" aria-label="A furry otter juggling a soccer ball in a meadow"></canvas><canvas id="crack" aria-hidden="true"></canvas>
-<header><div><h1>Pip</h1><div id="bar" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><div class="top"><button id="coins" aria-label="Coins"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffc933"/><circle cx="10" cy="10" r="6" fill="none" stroke="#b87a10" stroke-width="2"/></svg><span id="cn">0</span></button><button id="shirt" aria-expanded="false" aria-controls="kit">Shirt</button><button id="sound" aria-pressed="true">Sound</button></div></header>
+<header><div><h1>Pip</h1><div class="en"><svg viewBox="0 0 30 18" width="27" height="16" aria-hidden="true"><path d="M1 9C5 2 15 0 21 7l7-5c1 4 1 10 0 14l-7-5C15 18 5 16 1 9z" fill="#2b1a10"/><circle cx="7.5" cy="7.6" r="1.6" fill="#fff3dc"/></svg><div id="bar" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div><div class="top"><button id="coins" aria-label="Coins"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffc933"/><circle cx="10" cy="10" r="6" fill="none" stroke="#b87a10" stroke-width="2"/></svg><span id="cn">0</span></button><button id="shirt" aria-expanded="false" aria-controls="kit">Shirt</button><button id="sound" aria-pressed="true">Sound</button></div></header>
 <footer><p id="hint" hidden></p>
 <nav><button id="trick">Do a trick</button><button id="show">Show off</button><button id="shot">Kick at me</button><button id="dance">Dance</button><button id="feed">Feed <span id="fn">0</span></button><button id="open">Shop</button></nav></footer>
 <section id="shop" class="sheet" aria-label="Shop"><div class="tabs" id="tabs"></div><div class="goods" id="goods"></div><div class="end"><button id="shut">Done</button></div></section>
@@ -878,10 +878,16 @@ function draw(){
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   gl.useProgram(G.blade.p);G.blade.set(gr);drawM(G.tuft,blades);
   gl.useProgram(G.sky.p);gl.depthFunc(gl.LEQUAL);G.sky.set({...g,iVP:inv4(cam.VP)});drawM(G.quad)}
-let lt=0,slow=0,fr=0;
+let lt=0,slow=0,fr=0,full=null,cuts=0,capped=0;
+function QUAL(raw){
+  if(++fr>20&&raw<.3){slow=slow*.95+raw*.05;
+    /* low power mode holds the screen at 30 frames a second however light the picture is: if two cuts change nothing, put the quality back */
+    if(full&&cuts===2&&!capped){if(fr>90){if(slow>.0305&&slow<.0362){[scale,shells,gsh,blades]=full;capped=1;slow=.033;fr=0;size()}else cuts=3}}
+    else if(capped&&slow<.019)capped=0;
+    else if(slow>(capped?.039:.0205)&&scale>.6){full??=[scale,shells,gsh,blades];cuts++;scale*=.88;shells=max(11,shells-2);gsh=max(3,gsh-1);blades=max(13000,blades*.8|0);slow=capped?.033:.016;fr=0;size()}}}
 function loop(t){const raw=(t-lt)/1000,dt=min(.04,max(.001,raw));lt=t;
   /* stay smooth on slower phones */
-  if(++fr>20&&raw<.3){slow=slow*.95+raw*.05;if(slow>.0205&&scale>.6){scale*=.88;shells=max(11,shells-2);gsh=max(3,gsh-1);blades=max(13000,blades*.8|0);slow=.016;fr=0;size()}}
+  QUAL(raw);
   update(dt);camera(1-exp(-4*dt));draw();requestAnimationFrame(loop)}
 hud();addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 if(gl){initGL();size();addEventListener('resize',size);cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{kitT=null;kitDirty=1;initGL()});update(.01);camera(1);requestAnimationFrame(loop)}
