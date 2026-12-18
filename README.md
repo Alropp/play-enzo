@@ -1,2 +1,5 @@
-# play-pip
-Pip the juggling otter. Play with him in your browser
+# Play Pip
+
+Pip the juggling otter, playable in your browser: https://alropp.github.io/play-pip/
+
+Copyright (c) 2026. All rights reserved.
